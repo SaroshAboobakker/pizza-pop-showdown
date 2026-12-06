@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pizza Pop Showdown</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <main class="game-container">
+
+        <section id="auth-section" class="auth-section">
+    <h2>Welcome to Pizza Pop Showdown! 🍕</h2>
+    <p>Enter your information to start playing.</p>
+
+    <form id="signup-form">
+        <h3>Register</h3>
+        <input type="text" id="signup-name" placeholder="Username" required>
+        <input type="email" id="signup-email" placeholder="Email address" required>
+        <button type="submit">Start Playing</button>
+    </form>
+
+    <p>Or play without registering.</p>
+    <button id="guest-button" type="button">Play as Guest</button>
+    <p id="auth-message"></p>
+</section>
+
+        <section id="game-section" hidden>
+        <div class="player-info">
+            <p id="player-message"></p>
+        </div>
+
+        <header class="game-header">
+            <p class="eyebrow">THE ULTIMATE FOOD BATTLE</p>
+            <h1>Pizza Pop Showdown!</h1>
+            <p class="subtitle">
+                Choose your food fighter and challenge the computer!
+            </p>
+        </header>
+
+        <section class="scoreboard">
+            <div class="score">
+                <span class="score-label">WINS</span>
+                <span id="wins">0</span>
+            </div>
+            <div class="score">
+                <span class="score-label">LOSSES</span>
+                <span id="losses">0</span>
+            </div>
+            <div class="score">
+                <span class="score-label">DRAWS</span>
+                <span id="draws">0</span>
+            </div>
+        </section>
+
+        <section class="battle-section">
+            <h2>Choose Your Fighter!</h2>
+            <p class="instructions">
+                Pizza beats Soda. Soda beats Ice Cream.
+                Ice Cream beats Pizza.
+            </p>
+
+            <div class="choices">
+                <button class="choice-button" data-choice="pizza">
+                    <span class="food-icon">🍕</span>
+                    <span class="food-name">Pizza</span>
+                </button>
+
+                <button class="choice-button" data-choice="soda">
+                    <span class="food-icon">🥤</span>
+                    <span class="food-name">Soda</span>
+                </button>
+
+                <button class="choice-button" data-choice="icecream">
+                    <span class="food-icon">🍦</span>
+                    <span class="food-name">Ice Cream</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="result-section">
+            <h2 id="result-title">Ready to Battle?</h2>
+            <p id="result-message">
+                Pick your fighter above to start playing!
+            </p>
+            <div id="battle-display"></div>
+            <button id="play-again" class="play-again-button" hidden>
+                Play Again
+            </button>
+
+            <button id="reset-score" class="reset-score-button">
+                Reset Scores
+            </button>
+        </section>
+
+        <section class="history-section">
+            <h2>Session Game History</h2>
+            <ul id="game-history"></ul>
+        </section>
+
+        <footer>
+            <p>Pizza Pop Showdown &copy; 2026</p>
+        </footer>
+
+        <button id="logout-button" type="button">Sign Out</button>
+
+        </section>
+    </main>
+
+    
+    
+    <script src="app.js"></script>
+</body>
+</html>
