@@ -12,40 +12,42 @@ const foodNames = {
     icecream: "Ice Cream"
 };
 
-let wins = 0;
-let losses = 0;
-let draws = 0;
+const supabaseClient = window.supabase.createClient(
+    "https://qjxjjslnciclssrhkaci.supabase.co",
+    "sb_publishable_wJ32yWQr0nDEnJQRmhHXoQ_4o6xzwFV"
+);
 
 const winsDisplay = document.getElementById("wins");
 const lossesDisplay = document.getElementById("losses");
 const drawsDisplay = document.getElementById("draws");
-
 const resultTitle = document.getElementById("result-title");
 const resultMessage = document.getElementById("result-message");
 const battleDisplay = document.getElementById("battle-display");
 const playAgainButton = document.getElementById("play-again");
-
 const authSection = document.getElementById("auth-section");
 const gameSection = document.getElementById("game-section");
 const signupForm = document.getElementById("signup-form");
+const signinForm = document.getElementById("signin-form");
 const authMessage = document.getElementById("auth-message");
 const guestButton = document.getElementById("guest-button");
 const logoutButton = document.getElementById("logout-button");
 const playerMessage = document.getElementById("player-message");
 const gameHistory = document.getElementById("game-history");
+const showSigninButton = document.getElementById("show-signin");
+const showSignupButton = document.getElementById("show-signup");
 
-let history = JSON.parse(sessionStorage.getItem("gameHistory") || "[]");
+let history = [];
+let currentUser = null;
+let isGuest = false;
 
-function startGame(player) {
-    sessionStorage.setItem("player", JSON.stringify(player));
-    authSection.hidden = true;
-    gameSection.hidden = false;
+function updateScoreboard() {
+    const wins = history.filter(match => match.result === "win").length;
+    const losses = history.filter(match => match.result === "loss").length;
+    const draws = history.filter(match => match.result === "draw").length;
 
-    playerMessage.textContent = player.guest
-        ? "Playing as Guest"
-        : "Welcome, " + player.name + " (" + player.email + ")";
-
-    showHistory();
+    winsDisplay.textContent = wins;
+    lossesDisplay.textContent = losses;
+    drawsDisplay.textContent = draws;
 }
 
 function showHistory() {
@@ -58,62 +60,180 @@ function showHistory() {
 
     history.forEach(function(match) {
         const item = document.createElement("li");
+        const playerChoice = foodNames[match.player_choice];
+        const computerChoice = foodNames[match.computer_choice];
+        const result = match.result.charAt(0).toUpperCase() +
+            match.result.slice(1);
+
         item.textContent =
-            match.playerChoice + " vs " + match.computerChoice +
-            " — " + match.result;
+            playerChoice + " vs " + computerChoice + " — " + result;
+
         gameHistory.appendChild(item);
     });
 }
 
-signupForm.addEventListener("submit", function(event) {
+function startGame(playerName) {
+    authSection.hidden = true;
+    gameSection.hidden = false;
+
+    playerMessage.textContent = isGuest
+        ? "Playing as Guest"
+        : "Signed in as " + playerName;
+
+    updateScoreboard();
+    showHistory();
+}
+
+async function loadAccountHistory(user) {
+    const { data, error } = await supabaseClient
+        .from("game_history")
+        .select("player_choice, computer_choice, result, created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+
+    if (error) {
+        throw error;
+    }
+
+    history = data;
+    updateScoreboard();
+    showHistory();
+}
+
+function resetGameScreen() {
+    history = [];
+    currentUser = null;
+    isGuest = false;
+
+    updateScoreboard();
+    showHistory();
+
+    authSection.hidden = false;
+    gameSection.hidden = true;
+
+    signupForm.reset();
+    signinForm.reset();
+
+    resultTitle.textContent = "Ready to Battle?";
+    resultMessage.textContent =
+        "Pick your fighter above to start playing!";
+    battleDisplay.textContent = "";
+    playAgainButton.hidden = true;
+}
+
+showSigninButton.addEventListener("click", function() {
+    signupForm.hidden = true;
+    signinForm.hidden = false;
+    showSigninButton.hidden = true;
+    showSignupButton.hidden = false;
+    authMessage.textContent = "";
+});
+
+showSignupButton.addEventListener("click", function() {
+    signinForm.hidden = true;
+    signupForm.hidden = false;
+    showSignupButton.hidden = true;
+    showSigninButton.hidden = false;
+    authMessage.textContent = "";
+});
+
+signupForm.addEventListener("submit", async function(event) {
     event.preventDefault();
 
     const name = document.getElementById("signup-name").value.trim();
     const email = document.getElementById("signup-email").value.trim();
+    const password = document.getElementById("signup-password").value;
 
-    if (!name || !email) {
-        authMessage.textContent = "Please enter your username and email.";
+    authMessage.textContent = "Creating your account...";
+
+    const { data, error } = await supabaseClient.auth.signUp({
+        email: email,
+        password: password,
+        options: {
+            data: {
+                name: name
+            }
+        }
+    });
+
+    if (error) {
+        authMessage.textContent = error.message;
         return;
     }
 
-    history = [];
-    wins = 0;
-    losses = 0;
-    draws = 0;
+    if (!data.session) {
+        authMessage.textContent =
+            "Account created! Check your email to confirm your account, then sign in.";
+        return;
+    }
 
-    sessionStorage.setItem("gameHistory", JSON.stringify(history));
+    currentUser = data.user;
+    isGuest = false;
 
-    startGame({
-        name: name,
+    try {
+        await loadAccountHistory(currentUser);
+        startGame(name);
+    } catch (historyError) {
+        authMessage.textContent =
+            "Your account was created, but history could not load: " +
+            historyError.message;
+    }
+});
+
+signinForm.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const email = document.getElementById("signin-email").value.trim();
+    const password = document.getElementById("signin-password").value;
+
+    authMessage.textContent = "Signing in...";
+
+    const { data, error } = await supabaseClient.auth.signInWithPassword({
         email: email,
-        guest: false
+        password: password
     });
+
+    if (error) {
+        authMessage.textContent = error.message;
+        return;
+    }
+
+    currentUser = data.user;
+    isGuest = false;
+
+    try {
+        await loadAccountHistory(currentUser);
+        const name = currentUser.user_metadata.name || currentUser.email;
+        startGame(name);
+        authMessage.textContent = "";
+    } catch (historyError) {
+        authMessage.textContent =
+            "Signed in, but history could not load: " + historyError.message;
+    }
 });
 
 guestButton.addEventListener("click", function() {
     history = [];
-    wins = 0;
-    losses = 0;
-    draws = 0;
+    currentUser = null;
+    isGuest = true;
 
-    sessionStorage.setItem("gameHistory", JSON.stringify(history));
+    resultTitle.textContent = "Ready to Battle?";
+    resultMessage.textContent =
+        "Pick your fighter above to start playing!";
+    battleDisplay.textContent = "";
+    playAgainButton.hidden = true;
 
-    startGame({
-        name: "Guest",
-        email: "",
-        guest: true
-    });
+    startGame("Guest");
 });
 
-function playRound(playerChoice) {
+async function playRound(playerChoice) {
     const computerChoice =
         choices[Math.floor(Math.random() * choices.length)];
 
     let result;
 
     if (playerChoice === computerChoice) {
-        result = "Draw";
-        draws++;
+        result = "draw";
         resultTitle.textContent = "It's a Draw! 🤝";
         resultMessage.textContent =
             "You both chose " + foodNames[playerChoice] + "!";
@@ -122,36 +242,48 @@ function playRound(playerChoice) {
         (playerChoice === "soda" && computerChoice === "icecream") ||
         (playerChoice === "icecream" && computerChoice === "pizza")
     ) {
-        result = "Win";
-        wins++;
+        result = "win";
         resultTitle.textContent = "You Win! 🎉";
         resultMessage.textContent =
             foodNames[playerChoice] + " beats " +
             foodNames[computerChoice] + "!";
     } else {
-        result = "Loss";
-        losses++;
+        result = "loss";
         resultTitle.textContent = "You Lost! 😢";
         resultMessage.textContent =
             foodNames[computerChoice] + " beats " +
             foodNames[playerChoice] + "!";
     }
 
-    winsDisplay.textContent = wins;
-    lossesDisplay.textContent = losses;
-    drawsDisplay.textContent = draws;
-
     battleDisplay.textContent =
         foodEmojis[playerChoice] + " VS " +
         foodEmojis[computerChoice];
 
-    history.unshift({
-        playerChoice: foodNames[playerChoice],
-        computerChoice: foodNames[computerChoice],
+    const newMatch = {
+        player_choice: playerChoice,
+        computer_choice: computerChoice,
         result: result
-    });
+    };
 
-    sessionStorage.setItem("gameHistory", JSON.stringify(history));
+    if (currentUser) {
+        const { error } = await supabaseClient
+            .from("game_history")
+            .insert({
+                user_id: currentUser.id,
+                player_choice: playerChoice,
+                computer_choice: computerChoice,
+                result: result
+            });
+
+        if (error) {
+            resultMessage.textContent +=
+                " Your result could not be saved: " + error.message;
+            return;
+        }
+    }
+
+    history.unshift(newMatch);
+    updateScoreboard();
     showHistory();
 
     playAgainButton.hidden = false;
@@ -171,50 +303,46 @@ playAgainButton.addEventListener("click", function() {
     playAgainButton.hidden = true;
 });
 
-logoutButton.addEventListener("click", function() {
-    sessionStorage.clear();
+logoutButton.addEventListener("click", async function() {
+    if (currentUser) {
+        const { error } = await supabaseClient.auth.signOut();
 
-    history = [];
-    wins = 0;
-    losses = 0;
-    draws = 0;
+        if (error) {
+            authMessage.textContent = error.message;
+            return;
+        }
+    }
 
-    winsDisplay.textContent = "0";
-    lossesDisplay.textContent = "0";
-    drawsDisplay.textContent = "0";
-
-    authSection.hidden = false;
-    gameSection.hidden = true;
-    signupForm.reset();
-
-    resultTitle.textContent = "Ready to Battle?";
-    resultMessage.textContent = "Pick your fighter above to start playing!";
-    battleDisplay.textContent = "";
-    playAgainButton.hidden = true;
+    resetGameScreen();
+    authMessage.textContent = "";
 });
 
-const savedPlayer = sessionStorage.getItem("player");
+async function checkExistingSession() {
+    const { data, error } = await supabaseClient.auth.getSession();
 
-if (savedPlayer) {
-    startGame(JSON.parse(savedPlayer));
-} else {
-    authSection.hidden = false;
-    gameSection.hidden = true;
+    if (error) {
+        authMessage.textContent = error.message;
+        return;
+    }
+
+    if (data.session) {
+        currentUser = data.session.user;
+        isGuest = false;
+
+        try {
+            await loadAccountHistory(currentUser);
+            const name =
+                currentUser.user_metadata.name || currentUser.email;
+            startGame(name);
+        } catch (historyError) {
+            authMessage.textContent =
+                "Your session was found, but history could not load: " +
+                historyError.message;
+        }
+    } else {
+        authSection.hidden = false;
+        gameSection.hidden = true;
+    }
 }
 
-// RESET SCOREBOARD
-
-document.getElementById("reset-score").addEventListener("click", function() {
-    wins = 0;
-    losses = 0;
-    draws = 0;
-
-    winsDisplay.textContent = "0";
-    lossesDisplay.textContent = "0";
-    drawsDisplay.textContent = "0";
-
-    resultTitle.textContent = "Scores Reset!";
-    resultMessage.textContent = "Your scoreboard is back to zero.";
-    battleDisplay.textContent = "";
-    playAgainButton.hidden = true;
-});
+checkExistingSession();

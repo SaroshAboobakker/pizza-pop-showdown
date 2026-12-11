@@ -1,6 +1,6 @@
 # Pizza Pop Showdown
 
-Pizza Pop Showdown is a simple rock-paper-scissors-style game inspired by Pizza, Soda, and Ice Cream.
+Pizza Pop Showdown is a rock-paper-scissors-style game inspired by Pizza, Soda, and Ice Cream.
 
 ## Play the Game
 
@@ -20,40 +20,47 @@ The computer randomly chooses an option. The game then shows whether you win, lo
 
 ## Features
 
-- Username and email session profile
+- Email and password account registration
+- Account sign-in and sign-out
 - Guest mode
 - Random computer choices
 - Win, loss, and draw scoreboard
-- Game history during the browser session
-- Reset scoreboard button
-- Sign-out button
-- Link to my career research website
+- Game history saved to Supabase for signed-in users
+- Game history restored when users sign back in
+- Separate game histories for different accounts
+- Responsive game interface
 
 ## Testing Completed
 
-The following features were manually tested:
+The following features were manually tested in the browser:
 
-- Registering with a username and email
-- Playing game rounds
-- Refreshing the page and restoring the session
-- Signing out
-- Playing as a guest
-- Resetting the scoreboard
+- Creating a new account
+- Signing in with an existing account
+- Playing multiple game rounds
+- Saving game results to the database
+- Restoring game history after signing out and signing back in
+- Confirming a second account cannot see the first account's game history
+- Playing as a guest without saving results to an account
+
+JavaScript syntax and Git whitespace checks also completed successfully using `node --check app.js` and `git diff --check`.
 
 ## Current Limitations
 
-- The username and email create a local session profile, not a secure account.
-- Passwords and password updates are not implemented.
-- Game history is stored in browser session storage.
-- Game history is not stored on a server or privately connected to an account.
-- Secure authentication and server-side history storage still need to be implemented.
+- Account registration may require email confirmation before signing in.
+- Guest game history is not saved to an account.
+- Users need an internet connection to use account authentication and cloud game history.
+- Password reset and account deletion features are not currently implemented.
 
 ## Technologies Used
 
 - HTML
 - CSS
 - JavaScript
+- Supabase Authentication
+- Supabase PostgreSQL Database
+- Supabase Row Level Security (RLS)
 - GitHub Pages
+- Git and GitHub
 
 ## Career Research Website
 
